@@ -1,120 +1,34 @@
-<!DOCTYPE html>
-<html lang="en">
-
+<!doctype html>
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF File</title>
-    <script src="//mozilla.github.io/pdf.js/build/pdf.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            /* font-size: 0; */
-        }
-
-        canvas {
-            width: 100%;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>本地 PDF 查看器</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./viewer.js"></script>
 </head>
-
 <body>
-    <script>
-        //  js 从 url 参数中获取 pdf 文件的绝对路径
-        const urlParamsObj = {};
-        const searchParams = new URLSearchParams(window.location.search);
-        searchParams.forEach((value, key) => {
-            urlParamsObj[key] = value;
-        });
-        const {
-            pdfUrl = 'https://www.hfi.hsbc.com.hk/data/hk/invest/unit/ut_pr_merrl001_tw.pdf',
-            padfName = 'PDF File'
-        } = urlParamsObj;
-
-        // js 动态写入网页的 title  
-        document.title = padfName;
-
-        var pdfjsLib = window['pdfjs-dist/build/pdf'];
-        // The workerSrc property shall be specified.
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '//mozilla.github.io/pdf.js/build/pdf.worker.js';
-        pdfjsLib.disableWorker = true;
-        pdfjsLib.disableAutoFetch = true;
-        pdfjsLib.disableStream = true;
-
-        // Asynchronous download of PDF
-        var loadingTask = pdfjsLib.getDocument(pdfUrl);
-        var pageNumber = 1;
-        var maxPageNumber = 0;
-        var pdf = null;
-
-        const renderPageByNumber = () => {
-            // Fetch the first page
-            if (pageNumber <= maxPageNumber) {
-                // js 动态插入 canvas 对象
-                var canvas = document.createElement('canvas');
-                const canvasID = `pdf-canvas-${pageNumber}`;
-                canvas.id = canvasID;
-                // canvas.style = 'border: 1px solid black; direction: ltr;with:100%';0
-                document.body.appendChild(canvas);
-
-
-                pdfGloble.getPage(pageNumber).then(function (page) {
-                    console.log('Page loaded:', page);
-
-                    // var scale = window.innerWidth / page.view[2];
-                    var viewport = page.getViewport({
-                        scale: 5
-                    });
-
-                    // Prepare canvas using PDF page dimensions
-                    var canvas = document.getElementById(canvasID);
-                    var context = canvas.getContext('2d');
-                    canvas.height = viewport.height;
-                    canvas.width = viewport.width;
-
-                    // Render PDF page into canvas context
-                    var renderContext = {
-                        canvasContext: context,
-                        viewport: viewport
-                    };
-                    var renderTask = page.render(renderContext);
-                    renderTask.promise.then(function () {
-                        console.log('Page rendered:', pageNumber, 'of', maxPageNumber);
-                        pageNumber++;
-                        renderPageByNumber();
-                    });
-                });
-
-            } else {
-                console.log('Page not found');
-            }
-        }
-
-
-
-        function renderPage() {
-            loadingTask.promise.then(function (pdf) {
-                console.log('PDF loaded');
-                maxPageNumber = pdf.numPages;
-                pdfGloble = pdf;
-                renderPageByNumber();
-
-            }, function (reason) {
-                // PDF loading error
-                console.error(reason);
-            });
-        }
-
-
-        loadingTask.promise.then(function (pdf) {
-            renderPage();
-        }, function (reason) {
-            // PDF loading error
-            console.error(reason);
-        });
-    </script>
+<main>
+  <header>
+    <h1>本地 PDF 查看器</h1>
+    <p>选一个 PDF，在浏览器里打开。文件不会上传。</p>
+    <label for="file">选择 PDF（最多 100 MB）</label>
+    <input id="file" type="file" accept=".pdf,application/pdf">
+  </header>
+  <section aria-label="PDF 页面">
+    <div class="toolbar" role="group" aria-label="翻页和缩放">
+      <button id="prev" type="button" disabled>上一页</button>
+      <span id="page-number">— / —</span>
+      <button id="next" type="button" disabled>下一页</button>
+      <button id="minus" type="button" disabled aria-label="缩小">−</button>
+      <span id="zoom">100%</span>
+      <button id="plus" type="button" disabled aria-label="放大">+</button>
+    </div>
+    <p id="status" role="status" aria-live="polite">请选择本地 PDF。</p>
+    <div id="pages"></div>
+  </section>
+</main>
 </body>
-
 </html>
